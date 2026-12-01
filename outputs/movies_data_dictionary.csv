@@ -1,0 +1,33 @@
+column_name,data_type,description,source,transformation_or_derivation,notes_or_concerns
+movieId,int64,Unique movie identifier,movies_metadata.csv,Original column used to join the rating summary,Primary key of the ABT; no missing or duplicate values
+tmdbId,int64,TMDB movie identifier,movies_metadata.csv,Original column used to join credits and keywords,No missing or duplicate values
+imdb_id,str,IMDb identifier for the movie,movies_metadata.csv,Kept unchanged,"External identifier, not used as a predictor"
+title,str,Title of the movie,movies_metadata.csv,Kept unchanged,Different movies can have the same title
+original_title,str,Original title of the movie,movies_metadata.csv,Kept unchanged,May differ from the title column
+original_language,str,Original language of the movie,movies_metadata.csv,Removed extra spaces and converted to lowercase,No missing values
+release_date,datetime64[us],Date the movie was released,movies_metadata.csv,Converted from text to datetime with pd.to_datetime,No missing values after conversion; ranges from 1902-09-01 to 2016-09-23
+runtime,float64,Movie runtime in minutes,movies_metadata.csv,Converted to numeric,20 nonpositive values and 6 values over 500 minutes
+budget,int64,Production budget of the movie in US dollars,movies_metadata.csv,Converted to numeric; 0 values kept as they are,"4,443 movies have a budget of 0, which likely means the budget is unknown rather than truly 0"
+revenue,float64,Box office revenue of the movie in US dollars,movies_metadata.csv,Converted to numeric; 0 values kept as they are,"4,322 movies have revenue of 0, likely unknown; only known after release, so leakage risk for a pre-release model"
+popularity,float64,TMDB popularity score for the movie,movies_metadata.csv,Kept unchanged,"Ranges from near 0 to about 547; measured after release, so leakage risk and not used as a predictor"
+vote_average,float64,Average TMDB user vote for the movie on a 0 to 10 scale,movies_metadata.csv,Kept unchanged,"48 movies have a value of 0 (likely no votes); post-release audience score closely related to the target, so leakage risk and not used as a predictor"
+vote_count,float64,Number of TMDB user votes for the movie,movies_metadata.csv,Kept unchanged,"44 movies have 0 votes; only known after release, so leakage risk and not used as a predictor"
+genres,str,Raw list of TMDB genres stored as text,movies_metadata.csv,Kept unchanged,Stored as a text list of dictionaries; 35 movies have an empty list; genres_list and primary_genre are easier-to-use versions
+production_companies,str,Raw list of production companies stored as text,movies_metadata.csv,Kept unchanged,"664 movies have an empty list; many unique values, so not used as a feature for now"
+production_countries,str,Raw list of production countries stored as text,movies_metadata.csv,Kept unchanged,294 movies have an empty list; not used as a feature for now
+adult,bool,Indicates whether the movie is an adult film,movies_metadata.csv,Kept unchanged,"All 9,082 values are False, so the column has no variation and is not useful as a predictor"
+status,str,Release status of the movie,movies_metadata.csv,Kept unchanged,"9,061 Released, 11 Rumored, 7 Post Production, 1 In Production and 2 missing"
+genres_list,str,Genre names for the movie separated by |,movies_metadata.csv,Provided in the movies file; kept unchanged,Missing for 35 movies with no genre information
+primary_genre,str,First listed genre of the movie,movies_metadata.csv,Provided in the movies file; extra spaces removed,"Missing for 35 movies; 20 categories, with Drama and Comedy the most common; only the first genre is kept, which simplifies movies with several genres"
+release_year,int64,Year the movie was released,movies_metadata.csv,Provided in the movies file; kept unchanged,No missing values; ranges from 1902 to 2016; known before release
+user_rating_mean,float64,Average user rating for the movie on a 0.5 to 5 scale,ratings.csv,"Mean of rating grouped by movieId, then left joined on movieId","Missing for 57 movies with no ratings; used to create the target, so it must not be used as a predictor (leakage)"
+user_rating_count,float64,Number of user ratings for the movie,ratings.csv,"Count of ratings grouped by movieId, then left joined on movieId","Missing for 57 movies; ranges from 1 to 341; 3,042 movies have only 1 rating; post-release information, not a predictor"
+user_rating_std,float64,Standard deviation of the user ratings for the movie,ratings.csv,"Standard deviation of rating grouped by movieId, then left joined on movieId","Missing for 3,099 movies: 57 with no ratings and 3,042 with only one rating, where it cannot be calculated; post-release, not a predictor"
+first_rating_date,datetime64[us],Date and time of the first user rating for the movie,ratings.csv,"Minimum of rating_datetime grouped by movieId, then left joined on movieId","Missing for 57 movies; post-release information, not a predictor"
+last_rating_date,datetime64[us],Date and time of the most recent user rating for the movie,ratings.csv,"Maximum of rating_datetime grouped by movieId, then left joined on movieId","Missing for 57 movies; rating dates range from 1995 to 2016; post-release information, not a predictor"
+director,str,Director of the movie,credits_curated.csv,Left joined on tmdbId,"Missing for 24 movies; many unique values, so not used as a feature for now"
+top_cast,str,Top-billed cast members separated by |,credits_curated.csv,Left joined on tmdbId,"Missing for 90 movies; many unique values, so not used as a feature for now"
+keywords_list,str,Plot keywords for the movie separated by |,keywords_curated.csv,Left joined on tmdbId,"Missing for 761 movies (8.4%), the highest missing rate among the movie-level text columns"
+has_revenue,Int64,Flag equal to 1 if the movie has revenue greater than 0,movies_metadata.csv,Derived from revenue > 0 and stored as Int64,"4,760 movies are 1 and 4,322 are 0; based on revenue, which is post-release, so not a predictor"
+rating_target_eligible,bool,True if the movie has at least 20 user ratings,ratings.csv,Derived from user_rating_count >= 20,"1,300 movies are eligible; used to select modeling rows, not as a predictor"
+high_user_rating,Int64,Indicates whether a movie has an average user rating of at least 3.75,ratings.csv,Derived from average user rating for movies with at least 20 ratings,"Missing for 7782 movies; classification target, not a predictor"
